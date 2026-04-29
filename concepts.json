@@ -1,0 +1,62 @@
+{
+  "version": "1.0",
+  "subject": "math",
+  "grades": ["K1","K2"],
+  "concepts": [
+    {
+      "id": "num_001",
+      "name": "Bilangan 1-10",
+      "grade": "K1",
+      "prerequisites": [],
+      "next": ["num_002", "add_001"],
+      "misconceptions": [],
+      "mastery_threshold": 0.8
+    },
+    {
+      "id": "num_002",
+      "name": "Bilangan 11-20",
+      "grade": "K1",
+      "prerequisites": ["num_001"],
+      "next": ["add_002"],
+      "misconceptions": [],
+      "mastery_threshold": 0.8
+    },
+    {
+      "id": "add_001",
+      "name": "Penjumlahan 1-10",
+      "grade": "K1",
+      "prerequisites": ["num_001"],
+      "next": ["add_002"],
+      "misconceptions": [],
+      "mastery_threshold": 0.8
+    },
+    {
+      "id": "add_002",
+      "name": "Penjumlahan 11-20",
+      "grade": "K2",
+      "prerequisites": ["num_002", "add_001"],
+      "next": ["sub_001"],
+      "misconceptions": [],
+      "mastery_threshold": 0.8
+    },
+    {
+      "id": "sub_001",
+      "name": "Pengurangan 1-10",
+      "grade": "K1",
+      "prerequisites": ["num_001"],
+      "next": ["sub_002"],
+      "misconceptions": [],
+      "mastery_threshold": 0.8
+    },
+    {
+      "id": "sub_002",
+      "name": "Pengurangan 11-20",
+      "grade": "K2",
+      "prerequisites": ["num_002", "sub_001"],
+      "next": [],
+      "misconceptions": [],
+      "mastery_threshold": 0.8
+    }
+  ],
+  "misconceptions": []
+}

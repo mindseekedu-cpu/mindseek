@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindSeek - Diagnosis Gratis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 2rem;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #4a5568;
+            margin-bottom: 1rem;
+        }
+        .progress {
+            background: #e2e8f0;
+            border-radius: 20px;
+            height: 10px;
+            margin: 1rem 0;
+        }
+        .progress-bar {
+            background: #667eea;
+            height: 10px;
+            border-radius: 20px;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .question-card {
+            margin: 2rem 0;
+        }
+        .question-text {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+        }
+        .option {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 1rem;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option:hover {
+            background: #edf2f7;
+            border-color: #667eea;
+        }
+        .option.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            font-size: 1rem;
+            border-radius: 2rem;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+        .btn-next {
+            float: right;
+        }
+        .result {
+            display: none;
+        }
+        .result-card {
+            background: #f7fafc;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin: 1rem 0;
+        }
+        .weakness {
+            color: #e53e3e;
+            font-weight: bold;
+        }
+        .cta {
+            text-align: center;
+            margin-top: 2rem;
+        }
+        .btn-daftar {
+            background: #48bb78;
+            font-size: 1.2rem;
+            padding: 1rem 2rem;
+        }
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            color: #a0aec0;
+        }
+        @media (max-width: 600px) {
+            body { padding: 1rem; }
+            .question-text { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container" id="app">
+    <h1>🧪 Diagnosis Kemampuan Anak</h1>
+    <div class="progress">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div id="questionArea"></div>
+    <div id="resultArea" class="result"></div>
+</div>
+
+<script>
+    // ==================== DATA SOAL (sama seperti questions.json) ====================
+    const questions = [
+        { id: "q_num_001_1", concept_id: "num_001", text: "Berapa jumlah jari tangan manusia?", options: ["5", "10", "8", "6"], correct: 1 },
+        { id: "q_num_001_2", concept_id: "num_001", text: "Manakah bilangan yang lebih besar dari 7?", options: ["5", "6", "8", "3"], correct: 2 },
+        { id: "q_num_002_1", concept_id: "num_002", text: "Bilangan berapa yang setelah 12?", options: ["11", "13", "14", "10"], correct: 1 },
+        { id: "q_add_001_1", concept_id: "add_001", text: "3 + 4 = ?", options: ["6", "7", "8", "5"], correct: 1 },
+        { id: "q_add_001_2", concept_id: "add_001", text: "5 + 2 = ?", options: ["8", "6", "7", "9"], correct: 2 },
+        { id: "q_add_002_1", concept_id: "add_002", text: "12 + 5 = ?", options: ["17", "15", "18", "16"], correct: 0 },
+        { id: "q_sub_001_1", concept_id: "sub_001", text: "7 - 2 = ?", options: ["4", "5", "6", "3"], correct: 1 },
+        { id: "q_sub_002_1", concept_id: "sub_002", text: "15 - 4 = ?", options: ["11", "10", "12", "9"], correct: 0 }
+    ];
+
+    // Data konsep dan prerequisite (sederhana untuk hitung path)
+    const conceptsData = {
+        "num_001": { name: "Bilangan 1-10", prerequisites: [] },
+        "num_002": { name: "Bilangan 11-20", prerequisites: ["num_001"] },
+        "add_001": { name: "Penjumlahan 1-10", prerequisites: ["num_001"] },
+        "add_002": { name: "Penjumlahan 11-20", prerequisites: ["num_002", "add_001"] },
+        "sub_001": { name: "Pengurangan 1-10", prerequisites: ["num_001"] },
+        "sub_002": { name: "Pengurangan 11-20", prerequisites: ["num_002", "sub_001"] }
+    };
+
+    // State
+    let currentIndex = 0;
+    let userAnswers = []; // array of { questionId, selectedOption }
+    let allQuestions = [...questions];
+
+    // DOM elements
+    const questionArea = document.getElementById('questionArea');
+    const resultArea = document.getElementById('resultArea');
+    const progressBar = document.getElementById('progressBar');
+
+    // Helper: hitung mastery score per konsep
+    function calculateMastery() {
+        let mastery = {};
+        // Inisialisasi mastery untuk semua konsep
+        for (let cid in conceptsData) {
+            mastery[cid] = { total: 0, correct: 0 };
+        }
+        for (let ans of userAnswers) {
+            const q = questions.find(qq => qq.id === ans.questionId);
+            if (!q) continue;
+            const isCorrect = (ans.selectedOption === q.correct);
+            mastery[q.concept_id].total += 1;
+            if (isCorrect) mastery[q.concept_id].correct += 1;
+        }
+        let scores = {};
+        for (let cid in mastery) {
+            let total = mastery[cid].total;
+            if (total === 0) scores[cid] = 0;
+            else scores[cid] = mastery[cid].correct / total;
+        }
+        return scores;
+    }
+
+    // Generate learning path sederhana (mirip path_gen.py)
+    function generatePath(masteryScores, threshold = 0.8) {
+        let notMastered = [];
+        for (let cid in masteryScores) {
+            if (masteryScores[cid] < threshold) notMastered.push(cid);
+        }
+        // Bangun dependency graph
+        let prereqMap = {};
+        for (let cid of notMastered) {
+            let prereqs = conceptsData[cid].prerequisites || [];
+            prereqMap[cid] = prereqs.filter(p => notMastered.includes(p));
+        }
+        // Topological sort
+        let inDegree = {};
+        for (let cid of notMastered) inDegree[cid] = prereqMap[cid].length;
+        let queue = notMastered.filter(cid => inDegree[cid] === 0);
+        let result = [];
+        while (queue.length) {
+            // sort by lowest mastery (prioritize weakest)
+            queue.sort((a,b) => masteryScores[a] - masteryScores[b]);
+            let cid = queue.shift();
+            result.push(cid);
+            // reduce in-degree of others
+            for (let other of notMastered) {
+                if (prereqMap[other].includes(cid)) {
+                    inDegree[other]--;
+                    if (inDegree[other] === 0) queue.push(other);
+                }
+            }
+        }
+        return result;
+    }
+
+    // Render current question
+    function renderQuestion() {
+        if (currentIndex >= allQuestions.length) {
+            showResults();
+            return;
+        }
+        const q = allQuestions[currentIndex];
+        const savedAnswer = userAnswers.find(a => a.questionId === q.id);
+        const selectedIdx = savedAnswer ? savedAnswer.selectedOption : -1;
+
+        let html = `<div class="question-card">
+                        <div class="question-text">${q.text}</div>`;
+        q.options.forEach((opt, idx) => {
+            let selectedClass = (selectedIdx === idx) ? 'selected' : '';
+            html += `<div class="option ${selectedClass}" data-opt-index="${idx}">${String.fromCharCode(65+idx)}. ${opt}</div>`;
+        });
+        html += `<button class="btn btn-next" id="nextBtn">${currentIndex === allQuestions.length-1 ? 'Selesai' : 'Selanjutnya'}</button>`;
+        html += `</div>`;
+        questionArea.innerHTML = html;
+
+        // Attach event listeners to options
+        document.querySelectorAll('.option').forEach(optDiv => {
+            optDiv.addEventListener('click', (e) => {
+                const idx = parseInt(optDiv.dataset.optIndex);
+                // Update userAnswers
+                const existing = userAnswers.find(a => a.questionId === q.id);
+                if (existing) {
+                    existing.selectedOption = idx;
+                } else {
+                    userAnswers.push({ questionId: q.id, selectedOption: idx });
+                }
+                // Re-render to show selected state
+                renderQuestion();
+            });
+        });
+
+        const nextBtn = document.getElementById('nextBtn');
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => {
+                // Pastikan soal sudah dijawab
+                const answered = userAnswers.find(a => a.questionId === q.id);
+                if (!answered) {
+                    alert("Pilih jawaban dulu ya!");
+                    return;
+                }
+                currentIndex++;
+                renderQuestion();
+                updateProgress();
+            });
+        }
+    }
+
+    function updateProgress() {
+        const percent = (currentIndex / allQuestions.length) * 100;
+        progressBar.style.width = percent + '%';
+    }
+
+    function showResults() {
+        const masteryScores = calculateMastery();
+        const path = generatePath(masteryScores, 0.8);
+        
+        // Cari konsep terlemah
+        let weakestConcept = null;
+        let lowestScore = 1;
+        for (let cid in masteryScores) {
+            if (masteryScores[cid] < lowestScore) {
+                lowestScore = masteryScores[cid];
+                weakestConcept = cid;
+            }
+        }
+        
+        let resultHtml = `<h2>📊 Hasil Diagnosis</h2>`;
+        resultHtml += `<div class="result-card">`;
+        for (let cid in masteryScores) {
+            let percent = (masteryScores[cid] * 100).toFixed(0);
+            let color = masteryScores[cid] >= 0.8 ? 'green' : (masteryScores[cid] >= 0.5 ? 'orange' : 'red');
+            resultHtml += `<p><strong>${conceptsData[cid].name}</strong>: <span style="color:${color};">${percent}%</span></p>`;
+        }
+        resultHtml += `</div>`;
+        
+        if (path.length > 0) {
+            resultHtml += `<div class="result-card"><h3>📍 Rekomendasi Urutan Belajar:</h3><ol>`;
+            for (let cid of path) {
+                resultHtml += `<li>${conceptsData[cid].name}</li>`;
+            }
+            resultHtml += `</ol><p>⏱️ Estimasi waktu: ${path.length * 5} menit</p></div>`;
+        } else {
+            resultHtml += `<div class="result-card"><h3>🎉 Selamat! Anak Anda sudah menguasai semua konsep dasar.</h3></div>`;
+        }
+        
+        if (weakestConcept) {
+            resultHtml += `<div class="result-card weakness">
+                            ⚠️ Perhatian: Anak paling lemah di <strong>${conceptsData[weakestConcept].name}</strong>.
+                            <br>💡 Saran: Minta anak menjelaskan konsep ini dengan kata-katanya sendiri.
+                           </div>`;
+        }
+        
+        resultHtml += `<div class="cta">
+                            <p style="margin-bottom:1rem;">Daftar sekarang untuk mendapatkan <strong>learning path lengkap + latihan adaptif + laporan ke orang tua</strong>!</p>
+                            <button class="btn btn-daftar" id="daftarBtn">🚀 Daftar Gratis (14 hari trial)</button>
+                        </div>`;
+        resultHtml += `<footer>Hasil ini hanya preview. Dengan akun, Anda bisa diagnosis lebih detail dan dapatkan roadmap personal.</footer>`;
+        
+        questionArea.style.display = 'none';
+        resultArea.innerHTML = resultHtml;
+        resultArea.style.display = 'block';
+        
+        document.getElementById('daftarBtn')?.addEventListener('click', () => {
+            alert("Fitur pendaftaran akan tersedia segera. Terima kasih telah mencoba MindSeek!");
+            // Nanti akan diarahkan ke halaman registrasi
+        });
+    }
+
+    // Initialize
+    function init() {
+        currentIndex = 0;
+        userAnswers = [];
+        renderQuestion();
+        updateProgress();
+    }
+    init();
+</script>
+</body>
+</html>

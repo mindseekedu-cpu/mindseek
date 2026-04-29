@@ -1,0 +1,66 @@
+[
+  {
+    "id": "q_num_001_1",
+    "concept_id": "num_001",
+    "text": "Berapa jumlah jari tangan manusia?",
+    "options": ["5", "10", "8", "6"],
+    "correct": 1,
+    "difficulty": 0.2
+  },
+  {
+    "id": "q_num_001_2",
+    "concept_id": "num_001",
+    "text": "Manakah bilangan yang lebih besar dari 7?",
+    "options": ["5", "6", "8", "3"],
+    "correct": 2,
+    "difficulty": 0.3
+  },
+  {
+    "id": "q_num_002_1",
+    "concept_id": "num_002",
+    "text": "Bilangan berapa yang setelah 12?",
+    "options": ["11", "13", "14", "10"],
+    "correct": 1,
+    "difficulty": 0.3
+  },
+  {
+    "id": "q_add_001_1",
+    "concept_id": "add_001",
+    "text": "3 + 4 = ?",
+    "options": ["6", "7", "8", "5"],
+    "correct": 1,
+    "difficulty": 0.2
+  },
+  {
+    "id": "q_add_001_2",
+    "concept_id": "add_001",
+    "text": "5 + 2 = ?",
+    "options": ["8", "6", "7", "9"],
+    "correct": 2,
+    "difficulty": 0.2
+  },
+  {
+    "id": "q_add_002_1",
+    "concept_id": "add_002",
+    "text": "12 + 5 = ?",
+    "options": ["17", "15", "18", "16"],
+    "correct": 0,
+    "difficulty": 0.4
+  },
+  {
+    "id": "q_sub_001_1",
+    "concept_id": "sub_001",
+    "text": "7 - 2 = ?",
+    "options": ["4", "5", "6", "3"],
+    "correct": 1,
+    "difficulty": 0.3
+  },
+  {
+    "id": "q_sub_002_1",
+    "concept_id": "sub_002",
+    "text": "15 - 4 = ?",
+    "options": ["11", "10", "12", "9"],
+    "correct": 0,
+    "difficulty": 0.5
+  }
+]
